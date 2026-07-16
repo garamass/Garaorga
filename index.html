@@ -7,19 +7,14 @@
     <style>
         :root { --primary: #003366; --accent: #ff6600; --bg: #f4f7f9; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 20px; }
-        
-        /* تصميم متجاوب: في الكمبيوتر العرض 600px، في الموبايل يأخذ كامل الشاشة */
         .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        
         h2 { color: var(--primary); text-align: center; }
         label { display: block; font-weight: bold; margin: 15px 0 5px; }
         input, select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-        
         .btn-group { display: flex; gap: 10px; margin-top: 20px; }
         button { flex: 1; padding: 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem; }
         .add-btn { background: var(--accent); color: white; }
         .save-btn { background: var(--primary); color: white; }
-        
         .entry-item { background: #f9f9f9; padding: 15px; margin-top: 10px; border-left: 5px solid var(--primary); }
     </style>
 </head>
@@ -37,7 +32,7 @@
     <label>Projekt:</label>
     <input type="text" id="projectInput" list="projectList" placeholder="Projekt...">
     <datalist id="projectList">
-        <option value="Hoppstäden PA00-0026">
+        <option value="HoppstÃ¤den PA00-0026">
     </datalist>
 
     <div style="display: flex; gap: 10px;">
@@ -68,6 +63,12 @@
 <script>
     let entries = [];
 
+    // دالة لتنسيق التاريخ والوقت (إزالة T ووضع مسافة وشرطة)
+    function formatDateTime(dt) {
+        if (!dt) return "";
+        return dt.replace('T', ' '); 
+    }
+
     function addEntry() {
         const entry = {
             name: document.getElementById('userName').value,
@@ -87,7 +88,7 @@
         list.innerHTML = entries.map(e => `
             <div class="entry-item">
                 <strong>${e.project}</strong> (${e.status})<br>
-                ${e.name} | ${e.start.replace('T', ' ')} - ${e.end.replace('T', ' ')}
+                ${e.name} | ${formatDateTime(e.start)} - ${formatDateTime(e.end)}
             </div>
         `).join('');
     }
@@ -95,13 +96,13 @@
     function saveToFile() {
         if(entries.length === 0) return alert("Keine Einträge!");
         
-        let content = "--- Arbeitsbericht ---\n\n";
+        // استخدام \ufeff لضمان دعم اللغة الألمانية في ملفات النص (UTF-8 BOM)
+        let content = "\ufeff--- Arbeitsbericht ---\n\n";
         entries.forEach(e => {
-            content += `Name: ${e.name}\nProjekt: ${e.project}\nStatus: ${e.status}\nVon: ${e.start}\nBis: ${e.end}\n-------------------------\n`;
+            content += `Name: ${e.name}\nProjekt: ${e.project}\nStatus: ${e.status}\nVon: ${formatDateTime(e.start)}\nBis: ${formatDateTime(e.end)}\n-------------------------\n`;
         });
 
-        // طريقة التحميل التلقائي المتوافقة مع كل الأجهزة
-        const blob = new Blob([content], { type: 'text/plain' });
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = "Arbeitsbericht_" + new Date().toLocaleDateString() + ".txt";
