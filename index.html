@@ -8,14 +8,14 @@
         :root { --primary: #003366; --accent: #ff6600; --bg: #f4f7f9; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 20px; }
         .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h2 { color: var(--primary); text-align: center; }
-        label { display: block; font-weight: bold; margin: 15px 0 5px; }
-        input, select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-        .btn-group { display: flex; gap: 10px; margin-top: 20px; }
-        button { flex: 1; padding: 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem; }
+        h2 { color: var(--primary); text-align: center; margin-bottom: 25px; }
+        label { display: block; font-weight: bold; margin: 15px 0 5px; color: #444; }
+        input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .btn-group { display: flex; gap: 10px; margin-top: 25px; }
+        button { flex: 1; padding: 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.3s; }
         .add-btn { background: var(--accent); color: white; }
         .save-btn { background: var(--primary); color: white; }
-        .entry-item { background: #f9f9f9; padding: 15px; margin-top: 10px; border-left: 5px solid var(--primary); }
+        .entry-item { background: #f9f9f9; padding: 15px; margin-top: 10px; border-left: 5px solid var(--primary); border-radius: 4px; }
     </style>
 </head>
 <body>
@@ -24,15 +24,16 @@
     <h2>Gara Orga // Zeiterfassung</h2>
 
     <label>Name:</label>
-    <input type="text" id="userName" list="nameList" placeholder="Name...">
+    <input type="text" id="userName" list="nameList" placeholder="Name wählen oder eingeben...">
     <datalist id="nameList">
-        <option value="Andreas"><option value="Moris"><option value="Mario"><option value="Marios"><option value="Reball"><option value="Marc"><option value="Emillien">
+        <option value="Andreas"><option value="Moris"><option value="Mario"><option value="Marios">
+        <option value="Reball"><option value="Marc"><option value="Emillien">
     </datalist>
 
     <label>Projekt:</label>
-    <input type="text" id="projectInput" list="projectList" placeholder="Projekt...">
+    <input type="text" id="projectInput" list="projectList" placeholder="Projekt wählen oder eingeben...">
     <datalist id="projectList">
-        <option value="HoppstÃ¤den PA00-0026">
+        <option value="Hoppstäden PA00-0026">
     </datalist>
 
     <div style="display: flex; gap: 10px;">
@@ -54,7 +55,7 @@
 
     <button class="add-btn" onclick="addEntry()">+ Eintrag hinzufügen</button>
 
-    <h3>Einträge:</h3>
+    <h3 style="margin-top: 30px;">Einträge:</h3>
     <div id="entryList"></div>
 
     <button class="save-btn" onclick="saveToFile()">Speichern als .txt</button>
@@ -63,7 +64,6 @@
 <script>
     let entries = [];
 
-    // دالة لتنسيق التاريخ والوقت (إزالة T ووضع مسافة وشرطة)
     function formatDateTime(dt) {
         if (!dt) return "";
         return dt.replace('T', ' '); 
@@ -94,18 +94,21 @@
     }
 
     function saveToFile() {
-        if(entries.length === 0) return alert("Keine Einträge!");
+        if(entries.length === 0) return alert("Keine Einträge vorhanden!");
         
-        // استخدام \ufeff لضمان دعم اللغة الألمانية في ملفات النص (UTF-8 BOM)
-        let content = "\ufeff--- Arbeitsbericht ---\n\n";
+        const userName = document.getElementById('userName').value || "Unbekannt";
+        const date = new Date().toISOString().slice(0, 10);
+        const fileName = `Arbeitsbericht_${date}_${userName}.txt`;
+
+        let content = "--- Arbeitsbericht ---\r\n\r\n";
         entries.forEach(e => {
-            content += `Name: ${e.name}\nProjekt: ${e.project}\nStatus: ${e.status}\nVon: ${formatDateTime(e.start)}\nBis: ${formatDateTime(e.end)}\n-------------------------\n`;
+            content += `Name: ${e.name}\r\nProjekt: ${e.project}\r\nStatus: ${e.status}\r\nVon: ${formatDateTime(e.start)}\r\nBis: ${formatDateTime(e.end)}\r\n-------------------------\r\n`;
         });
 
-        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const blob = new Blob(['\uFEFF', content], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = "Arbeitsbericht_" + new Date().toLocaleDateString() + ".txt";
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
