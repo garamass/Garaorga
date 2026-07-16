@@ -5,17 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gara Orga - Zeiterfassung</title>
     <style>
-        :root { --primary: #003366; --accent: #ff6600; --bg: #f4f7f9; }
+        :root { --primary: #003366; --accent: #ff6600; --bg: #f4f7f9; --danger: #cc0000; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); padding: 20px; }
         .container { max-width: 600px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h2 { color: var(--primary); text-align: center; margin-bottom: 25px; }
+        h2 { color: var(--primary); text-align: center; }
         label { display: block; font-weight: bold; margin: 15px 0 5px; color: #444; }
         input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
-        .btn-group { display: flex; gap: 10px; margin-top: 25px; }
-        button { flex: 1; padding: 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 1rem; transition: 0.3s; }
-        .add-btn { background: var(--accent); color: white; }
-        .save-btn { background: var(--primary); color: white; }
-        .entry-item { background: #f9f9f9; padding: 15px; margin-top: 10px; border-left: 5px solid var(--primary); border-radius: 4px; }
+        button { padding: 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .add-btn { background: var(--accent); color: white; width: 100%; margin-top: 15px; }
+        .save-btn { background: var(--primary); color: white; width: 100%; margin-top: 20px; }
+        .entry-item { background: #f9f9f9; padding: 10px; margin-top: 10px; border-left: 5px solid var(--primary); display: flex; align-items: center; gap: 5px; }
+        .actions { display: flex; flex-direction: column; gap: 2px; }
+        .small-btn { padding: 2px 8px; font-size: 0.7rem; }
     </style>
 </head>
 <body>
@@ -24,27 +25,21 @@
     <h2>Gara Orga // Zeiterfassung</h2>
 
     <label>Name:</label>
-    <input type="text" id="userName" list="nameList" placeholder="Name wählen oder eingeben...">
+    <input type="text" id="userName" list="nameList" placeholder="Name...">
     <datalist id="nameList">
         <option value="Andreas"><option value="Moris"><option value="Mario"><option value="Marios">
         <option value="Reball"><option value="Marc"><option value="Emillien">
     </datalist>
 
     <label>Projekt:</label>
-    <input type="text" id="projectInput" list="projectList" placeholder="Projekt wählen oder eingeben...">
+    <input type="text" id="projectInput" list="projectList" placeholder="Projekt...">
     <datalist id="projectList">
         <option value="Hoppstäden PA00-0026">
     </datalist>
 
     <div style="display: flex; gap: 10px;">
-        <div style="flex: 1;">
-            <label>Von:</label>
-            <input type="datetime-local" id="startTime">
-        </div>
-        <div style="flex: 1;">
-            <label>Bis:</label>
-            <input type="datetime-local" id="endTime">
-        </div>
+        <div style="flex: 1;"><label>Von:</label><input type="datetime-local" id="startTime"></div>
+        <div style="flex: 1;"><label>Bis:</label><input type="datetime-local" id="endTime"></div>
     </div>
 
     <label>Status:</label>
@@ -52,6 +47,9 @@
     <datalist id="statusList">
         <option value="Arbeit"><option value="Helfer">
     </datalist>
+
+    <label>Bemerkung:</label>
+    <input type="text" id="noteInput" placeholder="Notizen hier eingeben...">
 
     <button class="add-btn" onclick="addEntry()">+ Eintrag hinzufügen</button>
 
@@ -64,22 +62,34 @@
 <script>
     let entries = [];
 
-    function formatDateTime(dt) {
-        if (!dt) return "";
-        return dt.replace('T', ' '); 
-    }
-
     function addEntry() {
         const entry = {
+            id: Date.now(),
             name: document.getElementById('userName').value,
             project: document.getElementById('projectInput').value,
             start: document.getElementById('startTime').value,
             end: document.getElementById('endTime').value,
-            status: document.getElementById('statusInput').value
+            status: document.getElementById('statusInput').value,
+            note: document.getElementById('noteInput').value
         };
         if(!entry.start || !entry.end) return alert("Bitte Zeiten ausfüllen!");
         
         entries.push(entry);
+        document.getElementById('noteInput').value = ""; // تفريغ حقل الملاحظة بعد الإضافة
+        render();
+    }
+
+    function move(id, direction) {
+        const index = entries.findIndex(e => e.id === id);
+        const newIndex = index + direction;
+        if (newIndex >= 0 && newIndex < entries.length) {
+            [entries[index], entries[newIndex]] = [entries[newIndex], entries[index]];
+            render();
+        }
+    }
+
+    function deleteEntry(id) {
+        entries = entries.filter(e => e.id !== id);
         render();
     }
 
@@ -87,33 +97,36 @@
         const list = document.getElementById('entryList');
         list.innerHTML = entries.map(e => `
             <div class="entry-item">
-                <strong>${e.project}</strong> (${e.status})<br>
-                ${e.name} | ${formatDateTime(e.start)} - ${formatDateTime(e.end)}
+                <div class="actions">
+                    <button class="small-btn" onclick="move(${e.id}, -1)">▲</button>
+                    <button class="small-btn" onclick="move(${e.id}, 1)">▼</button>
+                </div>
+                <div style="flex-grow:1; font-size: 0.85rem;">
+                    <strong>${e.project}</strong> (${e.status})<br>
+                    ${e.name} | ${e.start.replace('T', ' ')} - ${e.end.replace('T', ' ')}
+                    ${e.note ? `<br><em>Bemerkung: ${e.note}</em>` : ""}
+                </div>
+                <button onclick="deleteEntry(${e.id})" style="background:#cc0000; color:white;">X</button>
             </div>
         `).join('');
     }
 
     function saveToFile() {
-        if(entries.length === 0) return alert("Keine Einträge vorhanden!");
-        
+        if(entries.length === 0) return alert("Keine Einträge!");
         const userName = document.getElementById('userName').value || "Unbekannt";
-        const date = new Date().toISOString().slice(0, 10);
-        const fileName = `Arbeitsbericht_${date}_${userName}.txt`;
-
-        let content = "--- Arbeitsbericht ---\r\n\r\n";
+        const fileName = `Arbeitsbericht_${new Date().toISOString().slice(0, 10)}_${userName}.txt`;
+        
+        let content = "\ufeff--- Arbeitsbericht ---\r\n\r\n";
         entries.forEach(e => {
-            content += `Name: ${e.name}\r\nProjekt: ${e.project}\r\nStatus: ${e.status}\r\nVon: ${formatDateTime(e.start)}\r\nBis: ${formatDateTime(e.end)}\r\n-------------------------\r\n`;
+            content += `Name: ${e.name}\r\nProjekt: ${e.project}\r\nStatus: ${e.status}\r\nVon: ${e.start.replace('T', ' ')}\r\nBis: ${e.end.replace('T', ' ')}\r\nBemerkung: ${e.note}\r\n-------------------------\r\n`;
         });
 
-        const blob = new Blob(['\uFEFF', content], { type: 'text/plain;charset=utf-8' });
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = fileName;
-        document.body.appendChild(a);
         a.click();
-        document.body.removeChild(a);
     }
 </script>
 </body>
 </html>
-
